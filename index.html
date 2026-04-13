@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Breathe</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0e13; --s1:#111620; --s2:#171d28; --s3:#1d2535;
+  --border:rgba(255,255,255,.07); --border2:rgba(255,255,255,.12);
+  --text:#e4e2dd; --muted:#5e6673; --muted2:#8892a0;
+  --accent:#6db89a; --accent2:#a0ccb8; --accentd:#4a8a72;
+  --warn:#e07c5a; --gold:#c9a96e;
+  --font-serif:'Cormorant Garamond',serif;
+  --font-mono:'DM Mono',monospace;
+  --r:16px; --r-sm:10px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font-mono);overflow:hidden;font-size:14px;}
+button{font-family:var(--font-mono);cursor:pointer;border:none;background:none;}
+input,textarea,select{font-family:var(--font-mono);}
+textarea{resize:none;}
+
+/* ── Ambient background ── */
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 70% 50% at 15% 5%,rgba(109,184,154,.05) 0%,transparent 60%),
+             radial-gradient(ellipse 50% 70% at 85% 95%,rgba(109,184,154,.04) 0%,transparent 60%),
+             radial-gradient(ellipse 40% 40% at 50% 50%,rgba(109,184,154,.02) 0%,transparent 70%);}
+
+/* ── App shell ── */
+#app{position:relative;z-index:1;display:flex;flex-direction:column;height:100dvh;max-width:430px;margin:0 auto;}
+
+/* ── Screens ── */
+.screen{display:none;flex:1;flex-direction:column;overflow:hidden;}
+.screen.active{display:flex;}
+
+/* ── Bottom nav ── */
+#nav{display:flex;background:var(--s1);border-top:1px solid var(--border);flex-shrink:0;padding:4px 0 calc(4px + env(safe-area-inset-bottom,0px));}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 4px;color:var(--muted);transition:color .2s;font-size:9px;letter-spacing:.06em;text-transform:uppercase;}
+.nav-btn svg{width:20px;height:20px;transition:transform .2s;}
+.nav-btn.active{color:var(--accent);}
+.nav-btn.active svg{transform:scale(1.1);}
+
+/* ── Scrollable content ── */
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;}
+.scroll::-webkit-scrollbar{width:2px;}
+.scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+/* ── Section header ── */
+.screen-header{padding:20px 20px 14px;flex-shrink:0;border-bottom:1px solid var(--border);}
+.screen-header h1{font-family:var(--font-serif);font-size:24px;font-weight:300;letter-spacing:.06em;color:var(--accent2);}
+.screen-header p{font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:.03em;}
+
+/* ── Cards ── */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:16px;}
+.card+.card{margin-top:10px;}
+
+/* ── Pill badge ── */
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:3px 10px;font-size:10px;letter-spacing:.05em;}
+.pill-green{background:rgba(109,184,154,.12);color:var(--accent2);border:1px solid rgba(109,184,154,.2);}
+.pill-amber{background:rgba(201,169,110,.12);color:var(--gold);border:1px solid rgba(201,169,110,.2);}
+.pill-red{background:rgba(224,124,90,.12);color:var(--warn);border:1px solid rgba(224,124,90,.2);}
+.pill-muted{background:var(--s2);color:var(--muted2);border:1px solid var(--border);}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:var(--r-sm);padding:10px 20px;font-size:12px;letter-spacing:.06em;transition:all .2s;cursor:pointer;border:none;}
+.btn-primary{background:var(--accent);color:#080c10;}
+.btn-primary:hover{background:var(--accent2);}
+.btn-ghost{background:var(--s2);border:1px solid var(--border);color:var(--muted2);}
+.btn-ghost:hover{border-color:rgba(109,184,154,.3);color:var(--accent2);}
+.btn-sm{padding:7px 14px;font-size:11px;}
+.btn-full{width:100%;}
+
+/* ═══════════════════════════════════════════════
+   ONBOARDING
+═══════════════════════════════════════════════ */
+#onboarding{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 28px;transition:opacity .5s;}
+#onboarding.hidden{opacity:0;pointer-events:none;}
+.ob-step{display:none;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:340px;animation:fs .4s ease-out;}
+.ob-step.active{display:flex;}
+.ob-logo{font-family:var(--font-serif);font-size:42px;font-weight:300;letter-spacing:.15em;color:var(--accent);margin-bottom:8px;}
+.ob-sub{font-size:11px;color:var(--muted);letter-spacing:.1em;margin-bottom:40px;}
+.ob-q{font-family:var(--font-serif);font-size:20px;font-weight:300;color:var(--accent2);margin-bottom:6px;letter-spacing:.04em;}
+.ob-hint{font-size:11px;color:var(--muted);margin-bottom:28px;}
+.ob-opts{display:flex;flex-direction:column;gap:10px;width:100%;}
+.ob-opt{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:14px 18px;text-align:left;color:var(--text);font-size:13px;transition:all .2s;display:flex;align-items:center;gap:12px;}
+.ob-opt:hover,.ob-opt.sel{border-color:var(--accent);background:rgba(109,184,154,.07);color:var(--accent2);}
+.ob-opt em{font-style:normal;font-size:18px;}
+.ob-name-input{width:100%;background:var(--s1);border:1px solid var(--border);border-radius:var(--r-sm);padding:14px 16px;color:var(--text);font-size:14px;outline:none;letter-spacing:.02em;margin-bottom:20px;}
+.ob-name-input:focus{border-color:var(--accent);}
+.ob-progress{display:flex;gap:6px;margin-bottom:36px;}
+.ob-dot{width:6px;height:6px;border-radius:50%;background:var(--border2);transition:background .3s;}
+.ob-dot.done{background:var(--accent);}
+
+/* ═══════════════════════════════════════════════
+   HOME TAB
+═══════════════════════════════════════════════ */
+#home .scroll{padding:16px 16px 20px;display:flex;flex-direction:column;gap:12px;}
+
+.home-header{display:flex;align-items:flex-start;justify-content:space-between;padding:20px 16px 0;}
+.home-greeting{font-family:var(--font-serif);font-size:26px;font-weight:300;letter-spacing:.04em;color:var(--accent2);}
+.home-date{font-size:10px;color:var(--muted);letter-spacing:.06em;margin-top:3px;}
+.streak-badge{display:flex;flex-direction:column;align-items:center;background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:8px 12px;min-width:60px;}
+.streak-num{font-family:var(--font-serif);font-size:22px;font-weight:300;color:var(--accent);line-height:1;}
+.streak-lbl{font-size:9px;color:var(--muted);letter-spacing:.06em;margin-top:2px;}
+.streak-fire{font-size:14px;}
+
+/* Mood check-in */
+.mood-row{display:flex;align-items:center;justify-content:space-between;}
+.mood-emojis{display:flex;gap:8px;}
+.mood-btn{width:40px;height:40px;border-radius:50%;background:var(--s2);border:1px solid var(--border);font-size:20px;display:flex;align-items:center;justify-content:center;transition:all .2s;cursor:pointer;}
+.mood-btn:hover,.mood-btn.sel{transform:scale(1.15);border-color:var(--accent);background:rgba(109,184,154,.1);}
+.mood-label{font-size:11px;color:var(--muted);letter-spacing:.03em;}
+
+/* Quick start */
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.quick-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:14px;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;gap:6px;}
+.quick-card:hover,.quick-card:active{border-color:rgba(109,184,154,.3);background:rgba(109,184,154,.04);}
+.quick-card .qc-icon{font-size:22px;}
+.quick-card .qc-name{font-size:12px;color:var(--accent2);letter-spacing:.03em;}
+.quick-card .qc-time{font-size:10px;color:var(--muted);}
+
+/* Stats row */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.stat-box{background:var(--s1);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 10px;text-align:center;}
+.stat-num{font-family:var(--font-serif);font-size:22px;font-weight:300;color:var(--accent);}
+.stat-lbl{font-size:9px;color:var(--muted);letter-spacing:.05em;margin-top:3px;}
+
+/* Program progress */
+.prog-bar-wrap{background:var(--s2);border-radius:4px;height:4px;margin:10px 0 6px;}
+.prog-bar{height:4px;border-radius:4px;background:var(--accent);transition:width .6s ease;}
+.prog-days{display:flex;gap:4px;margin-top:8px;}
+.prog-day{flex:1;height:28px;border-radius:6px;background:var(--s2);display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--muted);border:1px solid var(--border);transition:all .2s;}
+.prog-day.done{background:rgba(109,184,154,.15);border-color:rgba(109,184,154,.3);color:var(--accent);}
+.prog-day.today{border-color:var(--accent);color:var(--accent2);font-weight:500;}
+
+/* Mood delta */
+.delta-badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--accent);font-family:var(--font-serif);}
+
+/* ═══════════════════════════════════════════════
+   BREATHE TAB (session launcher)
+═══════════════════════════════════════════════ */
+#breathe-tab .scroll{padding:16px;}
+.session-hero{background:linear-gradient(135deg,rgba(109,184,154,.1),rgba(109,184,154,.03));border:1px solid rgba(109,184,154,.2);border-radius:20px;padding:24px 20px;margin-bottom:16px;text-align:center;}
+.session-hero h2{font-family:var(--font-serif);font-size:22px;font-weight:300;color:var(--accent2);letter-spacing:.06em;margin-bottom:4px;}
+.session-hero p{font-size:11px;color:var(--muted);margin-bottom:20px;}
+.duration-row{display:flex;gap:8px;justify-content:center;margin-bottom:16px;}
+.dur-btn{background:var(--s2);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-size:11px;color:var(--muted);cursor:pointer;transition:all .2s;letter-spacing:.04em;}
+.dur-btn.sel{background:rgba(109,184,154,.12);border-color:var(--accent);color:var(--accent2);}
+
+.filter-row{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;margin-bottom:14px;scrollbar-width:none;}
+.filter-row::-webkit-scrollbar{display:none;}
+.filter-btn{white-space:nowrap;background:var(--s1);border:1px solid var(--border);border-radius:20px;padding:6px 13px;font-size:11px;color:var(--muted);cursor:pointer;transition:all .2s;flex-shrink:0;}
+.filter-btn.active{background:rgba(109,184,154,.1);border-color:rgba(109,184,154,.35);color:var(--accent2);}
+
+.tech-list{display:flex;flex-direction:column;gap:8px;}
+.tech-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;cursor:pointer;transition:all .2s;}
+.tech-card:hover,.tech-card:active{border-color:rgba(109,184,154,.3);background:rgba(109,184,154,.04);}
+.tech-card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;}
+.tech-card-name{font-family:var(--font-serif);font-size:16px;font-weight:300;color:var(--accent2);letter-spacing:.03em;}
+.tech-card-meta{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:4px;}
+.tech-card-desc{font-size:11.5px;color:var(--muted);line-height:1.55;}
+.fav-btn{background:none;border:none;font-size:16px;color:var(--muted);cursor:pointer;transition:all .2s;padding:2px;}
+.fav-btn.active{color:#e07c5a;}
+
+/* ═══════════════════════════════════════════════
+   PROGRESS TAB
+═══════════════════════════════════════════════ */
+#progress-tab .scroll{padding:16px;display:flex;flex-direction:column;gap:12px;}
+
+.chart-wrap{position:relative;height:120px;margin:8px 0 4px;}
+.chart-bars{display:flex;align-items:flex-end;justify-content:space-between;height:100%;gap:4px;}
+.chart-bar-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;}
+.chart-bar{width:100%;border-radius:4px 4px 0 0;background:rgba(109,184,154,.2);border:1px solid rgba(109,184,154,.3);transition:height .6s ease;min-height:4px;cursor:pointer;position:relative;}
+.chart-bar.has-mood{background:rgba(109,184,154,.5);}
+.chart-bar-lbl{font-size:9px;color:var(--muted);letter-spacing:.04em;}
+.chart-bar-val{font-size:9px;color:var(--accent);position:absolute;top:-16px;left:50%;transform:translateX(-50%);}
+
+.mood-line{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;}
+
+.history-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
+.history-item:last-child{border-bottom:none;}
+.hist-icon{width:36px;height:36px;border-radius:10px;background:rgba(109,184,154,.1);border:1px solid rgba(109,184,154,.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.hist-info{flex:1;}
+.hist-name{font-size:13px;color:var(--text);letter-spacing:.02em;}
+.hist-meta{font-size:10px;color:var(--muted);margin-top:2px;}
+.hist-mood{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.hist-mood-delta{font-size:11px;color:var(--accent);}
+.hist-mood-emoji{font-size:16px;}
+
+.insight-card{background:linear-gradient(135deg,rgba(201,169,110,.08),rgba(201,169,110,.03));border:1px solid rgba(201,169,110,.2);border-radius:var(--r);padding:14px 16px;}
+.insight-card h4{font-family:var(--font-serif);font-size:16px;font-weight:300;color:var(--gold);margin-bottom:6px;}
+.insight-card p{font-size:12px;color:var(--muted);line-height:1.55;}
+
+/* ═══════════════════════════════════════════════
+   COACH (CHAT) TAB
+═══════════════════════════════════════════════ */
+#coach-tab{display:none;flex-direction:column;overflow:hidden;}
+#coach-tab.active{display:flex;}
+#chat-scroll{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;}
+#chat-scroll::-webkit-scrollbar{width:2px;}
+#chat-scroll::-webkit-scrollbar-thumb{background:var(--border);}
+
+.msg{display:flex;flex-direction:column;max-width:86%;animation:fs .3s ease-out;}
+.msg.user{align-self:flex-end;align-items:flex-end;}
+.msg.bot{align-self:flex-start;align-items:flex-start;}
+.bubble{padding:11px 14px;border-radius:14px;font-size:13px;line-height:1.7;letter-spacing:.01em;white-space:pre-wrap;}
+.msg.user .bubble{background:var(--s3);border:1px solid rgba(109,184,154,.18);border-bottom-right-radius:4px;}
+.msg.bot .bubble{background:var(--s1);border:1px solid var(--border);border-bottom-left-radius:4px;}
+.msg-time{font-size:9px;color:var(--muted);margin-top:3px;letter-spacing:.05em;}
+
+.session-suggest{background:linear-gradient(135deg,rgba(109,184,154,.09),rgba(109,184,154,.03));border:1px solid rgba(109,184,154,.22);border-radius:14px;padding:14px;margin-top:6px;width:240px;}
+.ss-name{font-family:var(--font-serif);font-size:18px;font-weight:300;color:var(--accent2);letter-spacing:.04em;margin-bottom:4px;}
+.ss-timing{font-size:10px;color:rgba(109,184,154,.6);letter-spacing:.04em;margin-bottom:6px;}
+.ss-desc{font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:12px;}
+
+.typing-bubble{background:var(--s1);border:1px solid var(--border);border-radius:14px;border-bottom-left-radius:4px;padding:12px 14px;display:inline-flex;gap:5px;align-items:center;}
+.typing-bubble span{width:5px;height:5px;border-radius:50%;background:var(--accent);opacity:.4;animation:bnc 1.2s ease-in-out infinite;}
+.typing-bubble span:nth-child(2){animation-delay:.2s;}
+.typing-bubble span:nth-child(3){animation-delay:.4s;}
+
+.chips-row{padding:8px 16px 4px;display:flex;gap:7px;overflow-x:auto;flex-shrink:0;scrollbar-width:none;border-top:1px solid var(--border);}
+.chips-row::-webkit-scrollbar{display:none;}
+.chip{white-space:nowrap;background:var(--s1);border:1px solid var(--border);border-radius:20px;padding:6px 12px;font-size:11px;color:var(--muted);cursor:pointer;transition:all .2s;flex-shrink:0;letter-spacing:.02em;}
+.chip:hover,.chip:active{border-color:rgba(109,184,154,.35);color:var(--accent2);}
+
+.chat-input-row{padding:8px 12px 16px;display:flex;gap:8px;align-items:flex-end;flex-shrink:0;background:var(--bg);}
+#chat-input{flex:1;background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:10px 13px;color:var(--text);font-size:13px;outline:none;line-height:1.5;max-height:90px;transition:border-color .2s;}
+#chat-input::placeholder{color:var(--muted);}
+#chat-input:focus{border-color:rgba(109,184,154,.4);}
+#chat-send{width:40px;height:40px;border-radius:10px;background:var(--accent);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+#chat-send:hover{background:var(--accent2);}
+
+/* ═══════════════════════════════════════════════
+   PROFILE TAB
+═══════════════════════════════════════════════ */
+#profile-tab .scroll{padding:16px;display:flex;flex-direction:column;gap:12px;}
+.profile-hero{text-align:center;padding:20px 16px;}
+.profile-avatar{width:64px;height:64px;border-radius:50%;background:rgba(109,184,154,.12);border:2px solid rgba(109,184,154,.3);display:flex;align-items:center;justify-content:center;font-family:var(--font-serif);font-size:28px;font-weight:300;color:var(--accent2);margin:0 auto 12px;}
+.profile-name{font-family:var(--font-serif);font-size:22px;font-weight:300;color:var(--accent2);}
+.profile-goal{font-size:11px;color:var(--muted);margin-top:4px;letter-spacing:.04em;}
+.profile-badges{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap;}
+
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--border);}
+.setting-row:last-child{border-bottom:none;}
+.setting-info h4{font-size:13px;color:var(--text);letter-spacing:.02em;}
+.setting-info p{font-size:10px;color:var(--muted);margin-top:2px;}
+.toggle{width:42px;height:24px;border-radius:12px;background:var(--s2);border:1px solid var(--border);position:relative;cursor:pointer;transition:all .2s;flex-shrink:0;}
+.toggle.on{background:var(--accent);border-color:var(--accent);}
+.toggle::after{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:white;top:2px;left:2px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3);}
+.toggle.on::after{transform:translateX(18px);}
+.select-input{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--text);font-size:12px;outline:none;}
+.select-input:focus{border-color:rgba(109,184,154,.4);}
+
+.milestones-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.milestone{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:12px 8px;text-align:center;transition:all .3s;}
+.milestone.earned{border-color:rgba(201,169,110,.3);background:rgba(201,169,110,.05);}
+.milestone-icon{font-size:22px;margin-bottom:4px;filter:grayscale(1);transition:filter .3s;}
+.milestone.earned .milestone-icon{filter:none;}
+.milestone-name{font-size:9px;color:var(--muted);letter-spacing:.04em;}
+.milestone.earned .milestone-name{color:var(--gold);}
+
+/* ═══════════════════════════════════════════════
+   BREATHING VISUALISER
+═══════════════════════════════════════════════ */
+#viz{display:none;position:fixed;inset:0;z-index:150;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;}
+#viz.on{display:flex;}
+#viz::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 80% at 50% 50%,rgba(109,184,154,.04) 0%,transparent 70%);pointer-events:none;}
+.viz-header{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:18px 20px;}
+.viz-back{background:var(--s1);border:1px solid var(--border);border-radius:10px;color:var(--muted);font-size:12px;letter-spacing:.04em;padding:8px 14px;cursor:pointer;transition:all .2s;}
+.viz-back:hover{border-color:rgba(109,184,154,.3);color:var(--accent2);}
+.viz-theme-btn{background:var(--s1);border:1px solid var(--border);border-radius:10px;color:var(--muted);font-size:14px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+
+.viz-name{font-family:var(--font-serif);font-size:24px;font-weight:300;color:var(--accent2);letter-spacing:.08em;margin-bottom:4px;text-align:center;}
+.viz-phase{font-size:10px;color:var(--muted);letter-spacing:.16em;text-transform:uppercase;margin-bottom:44px;min-height:16px;text-align:center;transition:opacity .3s;}
+
+/* Orb */
+.orb-scene{position:relative;width:210px;height:210px;display:flex;align-items:center;justify-content:center;margin-bottom:44px;}
+.orb-ring{position:absolute;border-radius:50%;border:1px solid rgba(109,184,154,.1);}
+.or1{width:100%;height:100%;}
+.or2{width:135%;height:135%;border-color:rgba(109,184,154,.06);}
+.or3{width:170%;height:170%;border-color:rgba(109,184,154,.03);}
+#orb{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(109,184,154,.7),rgba(109,184,154,.25) 50%,rgba(109,184,154,.06));box-shadow:0 0 40px rgba(109,184,154,.2),0 0 80px rgba(109,184,154,.07);}
+/* Themes */
+.theme-fire #orb{background:radial-gradient(circle at 35% 30%,rgba(255,160,80,.7),rgba(224,124,90,.25) 50%,rgba(224,80,40,.05));box-shadow:0 0 40px rgba(255,120,60,.2),0 0 80px rgba(224,80,40,.08);}
+.theme-cosmos #orb{background:radial-gradient(circle at 35% 30%,rgba(150,120,220,.7),rgba(100,80,200,.25) 50%,rgba(60,40,160,.05));box-shadow:0 0 40px rgba(120,80,220,.2),0 0 80px rgba(80,40,200,.08);}
+.theme-ocean #orb{background:radial-gradient(circle at 35% 30%,rgba(80,160,200,.7),rgba(40,120,180,.25) 50%,rgba(20,80,160,.05));box-shadow:0 0 40px rgba(60,140,200,.2),0 0 80px rgba(40,100,180,.08);}
+
+.viz-count{font-family:var(--font-serif);font-size:54px;font-weight:300;color:var(--accent);min-height:66px;text-align:center;letter-spacing:.02em;margin-bottom:4px;line-height:1;}
+.viz-cycle{font-size:10px;color:var(--muted);letter-spacing:.1em;text-align:center;margin-bottom:12px;}
+.viz-guide{font-size:12px;color:var(--muted2);letter-spacing:.05em;text-align:center;min-height:18px;font-style:italic;margin-bottom:32px;}
+
+/* Sound bar */
+.viz-sound{display:flex;align-items:center;gap:6px;margin-bottom:0;}
+.sound-btn{background:var(--s1);border:1px solid var(--border);border-radius:20px;padding:6px 12px;font-size:11px;color:var(--muted);cursor:pointer;transition:all .2s;letter-spacing:.04em;}
+.sound-btn.on{border-color:rgba(109,184,154,.35);color:var(--accent2);}
+
+/* ═══════════════════════════════════════════════
+   MOOD CHECK-IN MODAL
+═══════════════════════════════════════════════ */
+.modal-bg{display:none;position:fixed;inset:0;z-index:180;background:rgba(10,14,19,.85);backdrop-filter:blur(4px);align-items:flex-end;justify-content:center;}
+.modal-bg.on{display:flex;}
+.modal-sheet{background:var(--s1);border:1px solid var(--border2);border-radius:24px 24px 0 0;padding:28px 24px 36px;width:100%;max-width:430px;animation:slideUp .35s ease-out;}
+@keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+.modal-handle{width:36px;height:3px;background:var(--border2);border-radius:2px;margin:0 auto 20px;}
+.modal-title{font-family:var(--font-serif);font-size:20px;font-weight:300;color:var(--accent2);margin-bottom:6px;letter-spacing:.04em;}
+.modal-sub{font-size:11px;color:var(--muted);margin-bottom:24px;}
+.mood-big-row{display:flex;justify-content:space-between;margin-bottom:20px;}
+.mood-big-btn{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;padding:10px 8px;border-radius:12px;border:1px solid var(--border);background:var(--s2);transition:all .2s;flex:1;margin:0 4px;}
+.mood-big-btn:first-child{margin-left:0;}
+.mood-big-btn:last-child{margin-right:0;}
+.mood-big-btn em{font-size:26px;font-style:normal;}
+.mood-big-btn span{font-size:9px;color:var(--muted);letter-spacing:.04em;}
+.mood-big-btn.sel,.mood-big-btn:hover{border-color:var(--accent);background:rgba(109,184,154,.08);}
+
+/* ═══════════════════════════════════════════════
+   TECH DETAIL MODAL
+═══════════════════════════════════════════════ */
+.detail-modal{background:var(--s1);border:1px solid var(--border2);border-radius:24px 24px 0 0;padding:24px 20px 36px;width:100%;max-width:430px;animation:slideUp .35s ease-out;max-height:88vh;overflow-y:auto;}
+.detail-modal::-webkit-scrollbar{width:2px;}
+.detail-name{font-family:var(--font-serif);font-size:26px;font-weight:300;color:var(--accent2);letter-spacing:.06em;margin-bottom:6px;}
+.detail-timing{font-size:12px;color:var(--accent);letter-spacing:.06em;margin-bottom:16px;}
+.detail-section{margin-bottom:16px;}
+.detail-section h4{font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;}
+.detail-section p{font-size:13px;color:var(--text);line-height:1.65;}
+.detail-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+
+/* ═══════════════════════════════════════════════
+   SHARE CARD
+═══════════════════════════════════════════════ */
+#share-canvas{display:none;}
+.share-modal{background:var(--s1);border:1px solid var(--border2);border-radius:24px 24px 0 0;padding:24px 20px 36px;width:100%;max-width:430px;animation:slideUp .35s ease-out;}
+.share-card-preview{background:linear-gradient(135deg,#0a1a14,#0d1a20);border:1px solid rgba(109,184,154,.2);border-radius:16px;padding:28px 24px;text-align:center;margin-bottom:20px;}
+.share-card-preview .sc-logo{font-family:var(--font-serif);font-size:13px;letter-spacing:.2em;color:var(--accent);margin-bottom:20px;}
+.share-card-preview .sc-tech{font-family:var(--font-serif);font-size:28px;font-weight:300;color:var(--accent2);margin-bottom:8px;}
+.share-card-preview .sc-stats{font-size:11px;color:var(--muted);letter-spacing:.06em;margin-bottom:16px;}
+.share-card-preview .sc-mood{font-size:32px;}
+.share-card-preview .sc-streak{font-size:11px;color:var(--muted);margin-top:16px;letter-spacing:.06em;}
+
+/* ═══════════════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════════════ */
+@keyframes fs{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+@keyframes bnc{0%,80%,100%{transform:translateY(0);opacity:.4;}40%{transform:translateY(-5px);opacity:1;}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+/* ── Misc ── */
+.divider{height:1px;background:var(--border);margin:4px 0;}
+.section-title{font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px;}
+.empty-state{text-align:center;padding:32px 20px;color:var(--muted);font-size:12px;line-height:1.6;}
+.empty-state em{display:block;font-size:28px;font-style:normal;margin-bottom:8px;}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     ONBOARDING
+══════════════════════════════════════ -->
+<div id="onboarding">
+  <div class="ob-progress" id="ob-dots"></div>
+
+  <!-- Step 0: Welcome -->
+  <div class="ob-step active" data-step="0">
+    <div class="ob-logo">breathe</div>
+    <div class="ob-sub">your personal breathing coach</div>
+    <p style="font-size:13px;color:var(--muted2);line-height:1.7;margin-bottom:36px;text-align:center;">Science-backed breathing techniques, personalised to you. No account. No cost. Always private.</p>
+    <button class="btn btn-primary btn-full" onclick="obNext()" style="max-width:260px;">begin →</button>
+  </div>
+
+  <!-- Step 1: Name -->
+  <div class="ob-step" data-step="1">
+    <div style="font-size:32px;margin-bottom:16px;">👋</div>
+    <div class="ob-q">What should I call you?</div>
+    <div class="ob-hint">Just a first name is perfect</div>
+    <input class="ob-name-input" id="ob-name" placeholder="your name…" maxlength="30" />
+    <button class="btn btn-primary btn-full" onclick="obNext()" style="max-width:260px;">continue →</button>
+  </div>
+
+  <!-- Step 2: Goal -->
+  <div class="ob-step" data-step="2">
+    <div class="ob-q">What brings you here?</div>
+    <div class="ob-hint">This shapes everything I suggest</div>
+    <div class="ob-opts" id="ob-goals">
+      <button class="ob-opt" data-val="stress"><em>🌊</em> Manage stress & anxiety</button>
+      <button class="ob-opt" data-val="sleep"><em>🌙</em> Sleep better</button>
+      <button class="ob-opt" data-val="focus"><em>🎯</em> Sharpen focus & clarity</button>
+      <button class="ob-opt" data-val="energy"><em>⚡</em> Boost energy & mood</button>
+      <button class="ob-opt" data-val="explore"><em>🌿</em> Explore breathwork</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Experience -->
+  <div class="ob-step" data-step="3">
+    <div class="ob-q">Your experience level?</div>
+    <div class="ob-hint">No wrong answer</div>
+    <div class="ob-opts" id="ob-exp">
+      <button class="ob-opt" data-val="new"><em>🌱</em> New to breathwork</button>
+      <button class="ob-opt" data-val="some"><em>🌿</em> Done it a few times</button>
+      <button class="ob-opt" data-val="regular"><em>🌳</em> Regular practitioner</button>
+    </div>
+  </div>
+
+  <!-- Step 4: Time -->
+  <div class="ob-step" data-step="4">
+    <div class="ob-q">When do you usually practice?</div>
+    <div class="ob-hint">Helps me time your reminders</div>
+    <div class="ob-opts" id="ob-time">
+      <button class="ob-opt" data-val="morning"><em>🌅</em> Morning ritual</button>
+      <button class="ob-opt" data-val="midday"><em>☀️</em> During the day</button>
+      <button class="ob-opt" data-val="evening"><em>🌆</em> Evening wind-down</button>
+      <button class="ob-opt" data-val="anytime"><em>🔄</em> Whenever I need it</button>
+    </div>
+  </div>
+
+  <!-- Step 5: Ready -->
+  <div class="ob-step" data-step="5">
+    <div style="font-size:40px;margin-bottom:16px;">✨</div>
+    <div class="ob-q" id="ob-ready-title">You're all set</div>
+    <div class="ob-hint" id="ob-ready-sub">I've picked a program just for you</div>
+    <div class="card" id="ob-program-card" style="width:100%;margin-bottom:24px;text-align:left;">
+      <div style="font-family:var(--font-serif);font-size:18px;font-weight:300;color:var(--accent2);margin-bottom:4px;" id="ob-prog-name"></div>
+      <div style="font-size:11px;color:var(--muted);" id="ob-prog-desc"></div>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="finishOnboarding()" style="max-width:260px;">start breathing →</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MAIN APP
+══════════════════════════════════════ -->
+<div id="app" style="display:none;">
+
+  <!-- HOME -->
+  <div id="home" class="screen active">
+    <div class="home-header">
+      <div>
+        <div class="home-greeting" id="home-greeting">Good morning</div>
+        <div class="home-date" id="home-date"></div>
+      </div>
+      <div class="streak-badge">
+        <div class="streak-fire">🔥</div>
+        <div class="streak-num" id="home-streak">0</div>
+        <div class="streak-lbl">day streak</div>
+      </div>
+    </div>
+
+    <div class="scroll">
+      <!-- Mood check-in -->
+      <div class="card" id="mood-checkin-card" style="margin:16px 16px 0;">
+        <div class="section-title" style="margin-bottom:8px;">how are you feeling?</div>
+        <div class="mood-row">
+          <div class="mood-emojis" id="home-mood-btns">
+            <button class="mood-btn" data-v="1" onclick="quickMood(1)">😔</button>
+            <button class="mood-btn" data-v="2" onclick="quickMood(2)">😐</button>
+            <button class="mood-btn" data-v="3" onclick="quickMood(3)">🙂</button>
+            <button class="mood-btn" data-v="4" onclick="quickMood(4)">😊</button>
+            <button class="mood-btn" data-v="5" onclick="quickMood(5)">😄</button>
+          </div>
+          <div class="mood-label" id="mood-label-text">tap to log</div>
+        </div>
+      </div>
+
+      <div style="padding:0 16px;display:flex;flex-direction:column;gap:12px;margin-top:12px;padding-bottom:20px;">
+        <!-- Stats -->
+        <div class="stats-row">
+          <div class="stat-box"><div class="stat-num" id="stat-sessions">0</div><div class="stat-lbl">sessions</div></div>
+          <div class="stat-box"><div class="stat-num" id="stat-minutes">0</div><div class="stat-lbl">minutes</div></div>
+          <div class="stat-box"><div class="stat-num" id="stat-avg-mood">—</div><div class="stat-lbl">avg mood</div></div>
+        </div>
+
+        <!-- Program -->
+        <div class="card" id="program-card">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;">
+            <div>
+              <div class="section-title" style="margin-bottom:2px;">active program</div>
+              <div style="font-family:var(--font-serif);font-size:16px;font-weight:300;color:var(--accent2);" id="prog-card-name">—</div>
+            </div>
+            <span class="pill pill-green" id="prog-day-pill">Day 1</span>
+          </div>
+          <div class="prog-bar-wrap"><div class="prog-bar" id="prog-bar" style="width:0%"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);">
+            <span id="prog-progress-txt">0 / 7 days</span>
+            <span id="prog-pct">0%</span>
+          </div>
+          <div class="prog-days" id="prog-days-row"></div>
+          <button class="btn btn-primary btn-sm" style="margin-top:12px;" onclick="startProgramSession()">continue today →</button>
+        </div>
+
+        <!-- Quick start -->
+        <div>
+          <div class="section-title">quick start</div>
+          <div class="quick-grid" id="quick-grid"></div>
+        </div>
+
+        <!-- Recent -->
+        <div id="recent-section">
+          <div class="section-title">recent sessions</div>
+          <div id="recent-list"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- BREATHE TAB -->
+  <div id="breathe-tab" class="screen">
+    <div class="screen-header">
+      <h1>techniques</h1>
+      <p>tap any card to explore · tap start to begin</p>
+    </div>
+    <div style="padding:12px 16px 0;flex-shrink:0;">
+      <div class="filter-row" id="filter-row">
+        <button class="filter-btn active" data-f="all" onclick="filterTech(this,'all')">all</button>
+        <button class="filter-btn" data-f="calm" onclick="filterTech(this,'calm')">calm</button>
+        <button class="filter-btn" data-f="sleep" onclick="filterTech(this,'sleep')">sleep</button>
+        <button class="filter-btn" data-f="focus" onclick="filterTech(this,'focus')">focus</button>
+        <button class="filter-btn" data-f="energy" onclick="filterTech(this,'energy')">energy</button>
+        <button class="filter-btn" data-f="beginner" onclick="filterTech(this,'beginner')">beginner</button>
+        <button class="filter-btn" data-f="advanced" onclick="filterTech(this,'advanced')">advanced</button>
+        <button class="filter-btn" data-f="fav" onclick="filterTech(this,'fav')">❤ favourites</button>
+      </div>
+      <div class="duration-row" id="dur-row">
+        <button class="dur-btn sel" data-min="5" onclick="selDur(this,5)">5 min</button>
+        <button class="dur-btn" data-min="10" onclick="selDur(this,10)">10 min</button>
+        <button class="dur-btn" data-min="15" onclick="selDur(this,15)">15 min</button>
+        <button class="dur-btn" data-min="0" onclick="selDur(this,0)">custom</button>
+      </div>
+    </div>
+    <div class="scroll" style="padding:10px 16px 20px;">
+      <div class="tech-list" id="tech-list"></div>
+    </div>
+  </div>
+
+  <!-- PROGRESS TAB -->
+  <div id="progress-tab" class="screen">
+    <div class="screen-header"><h1>progress</h1><p>your breathing journey</p></div>
+    <div class="scroll">
+      <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+
+        <!-- Weekly mood chart -->
+        <div class="card">
+          <div class="section-title" style="margin-bottom:0;">mood this week</div>
+          <div class="chart-wrap" id="mood-chart"></div>
+          <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--muted);letter-spacing:.04em;" id="chart-labels"></div>
+        </div>
+
+        <!-- Weekly summary -->
+        <div class="card" id="weekly-summary">
+          <div class="section-title">this week</div>
+          <div class="stats-row" style="margin-bottom:0;">
+            <div class="stat-box"><div class="stat-num" id="wk-sessions">0</div><div class="stat-lbl">sessions</div></div>
+            <div class="stat-box"><div class="stat-num" id="wk-mins">0</div><div class="stat-lbl">minutes</div></div>
+            <div class="stat-box"><div class="stat-num" id="wk-lift">—</div><div class="stat-lbl">avg lift</div></div>
+          </div>
+        </div>
+
+        <!-- Insight card -->
+        <div class="insight-card" id="insight-card">
+          <h4>💡 insight</h4>
+          <p id="insight-text">Complete a few sessions and I'll surface patterns.</p>
+        </div>
+
+        <!-- Session history -->
+        <div class="card">
+          <div class="section-title">session history</div>
+          <div id="history-list">
+            <div class="empty-state"><em>🌬️</em>No sessions yet.<br>Start your first session to track progress.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- COACH TAB -->
+  <div id="coach-tab" class="screen">
+    <div style="padding:16px 16px 10px;border-bottom:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-family:var(--font-serif);font-size:20px;font-weight:300;color:var(--accent2);">coach</div>
+        <div style="font-size:10px;color:var(--muted);letter-spacing:.04em;">your breathing guide</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="clearChat()">clear</button>
+    </div>
+    <div id="chat-scroll"></div>
+    <div class="chips-row" id="chips-row"></div>
+    <div class="chat-input-row">
+      <textarea id="chat-input" rows="1" placeholder="ask me anything…" maxlength="400"></textarea>
+      <button id="chat-send" onclick="sendChat()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#080c10" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- PROFILE TAB -->
+  <div id="profile-tab" class="screen">
+    <div class="screen-header"><h1>profile</h1><p>your settings & achievements</p></div>
+    <div class="scroll">
+      <div style="padding:0 16px 24px;display:flex;flex-direction:column;gap:12px;">
+
+        <div class="profile-hero">
+          <div class="profile-avatar" id="profile-avatar">A</div>
+          <div class="profile-name" id="profile-name-display">—</div>
+          <div class="profile-goal" id="profile-goal-display">—</div>
+          <div class="profile-badges" id="profile-badges"></div>
+        </div>
+
+        <!-- Milestones -->
+        <div class="card">
+          <div class="section-title">milestones</div>
+          <div class="milestones-grid" id="milestones-grid"></div>
+        </div>
+
+        <!-- Edit goals -->
+        <div class="card">
+          <div class="section-title">your goals</div>
+          <div class="setting-row">
+            <div class="setting-info"><h4>primary goal</h4></div>
+            <select class="select-input" id="goal-select" onchange="saveGoal(this.value)">
+              <option value="stress">Stress & anxiety</option>
+              <option value="sleep">Better sleep</option>
+              <option value="focus">Focus & clarity</option>
+              <option value="energy">Energy & mood</option>
+              <option value="explore">General wellness</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info"><h4>active program</h4></div>
+            <select class="select-input" id="program-select" onchange="saveProgram(this.value)">
+              <option value="stress7">7-Day Stress Reset</option>
+              <option value="sleep14">14-Day Sleep Program</option>
+              <option value="energy7">7-Day Energy Boost</option>
+              <option value="focus7">7-Day Focus Course</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Preferences -->
+        <div class="card">
+          <div class="section-title">preferences</div>
+          <div class="setting-row">
+            <div class="setting-info"><h4>guided text during session</h4><p>Subtle phrases while breathing</p></div>
+            <div class="toggle" id="toggle-guide" onclick="togglePref('guide')"></div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info"><h4>preparation countdown</h4><p>5-second lead-in before starting</p></div>
+            <div class="toggle" id="toggle-countdown" onclick="togglePref('countdown')"></div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info"><h4>pregnancy / cardiac mode</h4><p>Removes breath holds from all suggestions</p></div>
+            <div class="toggle" id="toggle-cardiac" onclick="togglePref('cardiac')"></div>
+          </div>
+        </div>
+
+        <!-- Orb theme -->
+        <div class="card">
+          <div class="section-title">visualiser theme</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-sm" onclick="setTheme('default')" id="theme-default">🟢 default</button>
+            <button class="btn btn-ghost btn-sm" onclick="setTheme('fire')" id="theme-fire">🔥 fire</button>
+            <button class="btn btn-ghost btn-sm" onclick="setTheme('cosmos')" id="theme-cosmos">🔮 cosmos</button>
+            <button class="btn btn-ghost btn-sm" onclick="setTheme('ocean')" id="theme-ocean">🌊 ocean</button>
+          </div>
+        </div>
+
+        <!-- Data -->
+        <div class="card">
+          <div class="section-title">data</div>
+          <div class="setting-row">
+            <div class="setting-info"><h4>total breath time</h4></div>
+            <div style="font-family:var(--font-serif);font-size:16px;color:var(--accent);" id="total-time-display">0m</div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info"><h4>favourite technique</h4></div>
+            <div style="font-size:11px;color:var(--muted2);" id="fav-tech-display">—</div>
+          </div>
+          <div style="margin-top:12px;">
+            <button class="btn btn-ghost btn-sm" onclick="resetData()" style="color:var(--warn);border-color:rgba(224,124,90,.2);">reset all data</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav id="nav">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+      home
+    </button>
+    <button class="nav-btn" data-tab="breathe-tab" onclick="switchTab('breathe-tab',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8c-2 0-3.5 1.5-3.5 4s1.5 4 3.5 4 3.5-1.5 3.5-4-1.5-4-3.5-4z"/></svg>
+      breathe
+    </button>
+    <button class="nav-btn" data-tab="progress-tab" onclick="switchTab('progress-tab',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      progress
+    </button>
+    <button class="nav-btn" data-tab="coach-tab" onclick="switchTab('coach-tab',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      coach
+    </button>
+    <button class="nav-btn" data-tab="profile-tab" onclick="switchTab('profile-tab',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      profile
+    </button>
+  </nav>
+</div>
+
+<!-- ══════════════════════════════════════
+     BREATHING VISUALISER
+══════════════════════════════════════ -->
+<div id="viz">
+  <div class="viz-header">
+    <button class="viz-back" onclick="stopViz()">← end</button>
+    <button class="viz-theme-btn" onclick="cycleVizTheme()" title="change theme">🎨</button>
+  </div>
+  <div class="viz-name" id="viz-name">Box Breathing</div>
+  <div class="viz-phase" id="viz-phase">settle in…</div>
+  <div class="orb-scene" id="orb-scene">
+    <div class="orb-ring or3"></div>
+    <div class="orb-ring or2"></div>
+    <div class="orb-ring or1"></div>
+    <div id="orb"></div>
+  </div>
+  <div class="viz-count" id="viz-count">—</div>
+  <div class="viz-cycle" id="viz-cycle">—</div>
+  <div class="viz-guide" id="viz-guide"></div>
+  <div class="viz-sound">
+    <button class="sound-btn" id="snd-none" onclick="setSound('none')">🔇 silent</button>
+    <button class="sound-btn" id="snd-rain" onclick="setSound('rain')">🌧 rain</button>
+    <button class="sound-btn" id="snd-wave" onclick="setSound('wave')">🌊 waves</button>
+  </div>
+</div>
+
+<!-- MOOD MODAL -->
+<div class="modal-bg" id="mood-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="mood-modal-title">how do you feel?</div>
+    <div class="modal-sub" id="mood-modal-sub">rate your mood before starting</div>
+    <div class="mood-big-row" id="mood-modal-btns">
+      <button class="mood-big-btn" data-v="1" onclick="selectModalMood(1)"><em>😔</em><span>rough</span></button>
+      <button class="mood-big-btn" data-v="2" onclick="selectModalMood(2)"><em>😐</em><span>meh</span></button>
+      <button class="mood-big-btn" data-v="3" onclick="selectModalMood(3)"><em>🙂</em><span>okay</span></button>
+      <button class="mood-big-btn" data-v="4" onclick="selectModalMood(4)"><em>😊</em><span>good</span></button>
+      <button class="mood-big-btn" data-v="5" onclick="selectModalMood(5)"><em>😄</em><span>great</span></button>
+    </div>
+    <button class="btn btn-ghost btn-full" onclick="closeMoodModal()">skip</button>
+  </div>
+</div>
+
+<!-- TECHNIQUE DETAIL MODAL -->
+<div class="modal-bg" id="detail-modal-bg">
+  <div class="detail-modal" id="detail-modal">
+    <div class="modal-handle"></div>
+    <div id="detail-content"></div>
+    <div style="display:flex;gap:8px;margin-top:16px;">
+      <button class="btn btn-primary" style="flex:1;" id="detail-start-btn">start session</button>
+      <button class="btn btn-ghost" onclick="closeDetailModal()">close</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHARE MODAL -->
+<div class="modal-bg" id="share-modal">
+  <div class="share-modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">session complete ✦</div>
+    <div class="modal-sub" id="share-subtitle"></div>
+    <div class="share-card-preview" id="share-preview"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-primary" style="flex:1;" onclick="copyShareText()">copy card</button>
+      <button class="btn btn-ghost" onclick="closeShareModal()">done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  DATA LAYER — localStorage
+// ═══════════════════════════════════════════════════════════
+const LS = {
+  get: k => { try { return JSON.parse(localStorage.getItem('breathe_'+k)); } catch{return null;} },
+  set: (k,v) => localStorage.setItem('breathe_'+k, JSON.stringify(v)),
+  del: k => localStorage.removeItem('breathe_'+k)
+};
+
+const DEFAULT_STATE = {
+  onboarded: false, name:'', goal:'stress', experience:'new',
+  practiceTime:'anytime', program:'stress7', programDay:0,
+  streak:0, lastSessionDate:'', totalSessions:0, totalMinutes:0,
+  favTechniques:[], prefs:{ guide:true, countdown:true, cardiac:false },
+  theme:'default', sessions:[], chatHistory:[],
+  currentPreMood: null
+};
+
+let S = { ...DEFAULT_STATE, ...(LS.get('state') || {}) };
+function save() { LS.set('state', S); }
+
+// ═══════════════════════════════════════════════════════════
+//  TECHNIQUE LIBRARY
+// ═══════════════════════════════════════════════════════════
+const TECH = {
+  box:        { name:'Box Breathing',          i:4,h:4, e:4,h2:4,  cycles:4, dur:64,  tags:['calm','focus','stress'],       level:'beginner', icon:'⬜',
+    desc:'Equal-phase breathing that anchors the nervous system.',
+    science:'Four equal sides create a rhythmic loop that synchronises your heart rate and breathing. Think of it as a square — each side pulls your autonomic system toward balance.',
+    when:'Stress, anxiety, before a meeting, anytime you need to land.' },
+  "478":      { name:'4-7-8 Breathing',         i:4,h:7, e:8,h2:0,  cycles:4, dur:76,  tags:['sleep','calm','anxiety'],       level:'intermediate', icon:'🌙',
+    desc:'A powerful sleep and anxiety technique using an extended hold.',
+    science:'The 7-second hold builds slight CO₂ pressure, and the 8-second exhale triggers your vagal brake — like pressing a clutch on a revving engine.',
+    when:'Before sleep, during anxiety spikes, to break a racing mind.' },
+  sigh:       { name:'Physiological Sigh',      i:2,h:0, e:8,h2:0,  cycles:5, dur:50,  tags:['calm','anxiety','emergency'],   level:'beginner', icon:'💨',
+    desc:'The fastest nervous system reset known to science.',
+    science:'A double inhale fully inflates your alveoli, then one long exhale dumps maximum CO₂. Your brain invented this reflex — you do it automatically when crying.',
+    when:'Panic attacks, acute anxiety, overwhelming moments.' },
+  extended:   { name:'Extended Exhale',         i:4,h:0, e:8,h2:0,  cycles:5, dur:60,  tags:['calm','sleep','vagus'],         level:'beginner', icon:'🍃',
+    desc:'Stimulates the vagus nerve through longer exhales.',
+    science:'When exhale outlasts inhale, it activates your parasympathetic (rest) branch. The vagus nerve — your body\'s calm cable from brainstem to gut — does the work.',
+    when:'Evening, before sleep, sustained stress relief.' },
+  coherent:   { name:'Coherent Breathing',      i:5,h:0, e:5,h2:0,  cycles:6, dur:60,  tags:['calm','hrv','sustained'],       level:'beginner', icon:'〰️',
+    desc:'Maximises heart rate variability through resonance breathing.',
+    science:'At ~6 breaths/min, your heart and lungs enter resonance — a state called HRV coherence. Like two pendulums swinging in sync.',
+    when:'Long stress sessions, HRV training, sustained calm.' },
+  belly:      { name:'Deep Belly Breathing',    i:4,h:0, e:6,h2:0,  cycles:5, dur:50,  tags:['calm','beginner','diaphragm'],  level:'beginner', icon:'🫁',
+    desc:'The foundation of all breathwork — diaphragmatic breathing.',
+    science:'Most adults chest-breathe, using only 30% of lung volume. Belly breathing fills from the bottom up, maximising oxygen uptake.',
+    when:'Any time — great starting point for beginners.' },
+  triangle:   { name:'Triangle Breathing',      i:4,h:4, e:4,h2:0,  cycles:5, dur:60,  tags:['focus','calm','mindful'],       level:'beginner', icon:'🔺',
+    desc:'Three equal phases for grounded mental clarity.',
+    science:'Rhythmic three-phase cycling keeps attention anchored. Used in cognitive performance contexts to reduce mind-wandering.',
+    when:'Before deep work, studying, focus sessions.' },
+  equal:      { name:'Equal Breathing',         i:4,h:0, e:4,h2:0,  cycles:5, dur:40,  tags:['calm','beginner','balance'],    level:'beginner', icon:'⚖️',
+    desc:'The simplest breathing pattern — balanced and always available.',
+    science:'Matched inhale/exhale maintains autonomic equilibrium. The entry point for most breathwork traditions.',
+    when:'Any time, anywhere — no experience needed.' },
+  kapalbhati: { name:'Kapalbhati',              i:0,h:0, e:1,h2:0,  cycles:40,dur:120, tags:['energy','morning','cleanse'],   level:'intermediate', icon:'🔥',
+    desc:'Rapid cleansing exhales that energise and clear the mind.',
+    science:'Forceful exhales flush CO₂ and stimulate the sympathetic nervous system — the same activation as excitement, but controlled.',
+    when:'Morning, before exercise, energy slumps.' },
+  wim:        { name:'Wim Hof Basic',           i:3,h:15,e:3,h2:0,  cycles:3, dur:120, tags:['energy','advanced','cold'],     level:'advanced', icon:'❄️',
+    desc:'Powerful breathwork for energy and cold resilience.',
+    science:'Rapid cycles drop CO₂ below baseline (temporary alkalosis). The retention hold builds CO₂ tolerance — a profound nervous system adaptation.',
+    when:'Morning energy, cold exposure prep, resilience training. Never near water.' },
+  ujjayi:     { name:'Ujjayi / Ocean Breath',   i:4,h:0, e:6,h2:0,  cycles:5, dur:50,  tags:['calm','meditate','yoga'],       level:'intermediate', icon:'🌊',
+    desc:'Ancient throat-constriction breath used in yoga for millennia.',
+    science:'Slight glottis restriction creates auditory biofeedback — the sound of your own breath becomes an attention anchor. Proven to reduce pre-competition anxiety.',
+    when:'Yoga, meditation, sustained calm work.' },
+  nadi:       { name:'Alternate Nostril',       i:4,h:4, e:4,h2:0,  cycles:4, dur:64,  tags:['focus','balance','yoga'],       level:'intermediate', icon:'🧘',
+    desc:'Left-right alternating breath for brain hemisphere balance.',
+    science:'Alternating nostril stimulation rhythmically engages opposite hemispheres. Studies show reduced anxiety and improved spatial memory and attention.',
+    when:'Before complex cognitive work, mental fatigue.' },
+  "5432":     { name:'5-4-3-2-1 Breathing',     i:5,h:4, e:3,h2:2,  cycles:4, dur:56,  tags:['calm','structured','wind-down'],level:'intermediate', icon:'🪜',
+    desc:'Descending phases that mirror how the nervous system winds down.',
+    science:'The progressive shortening matches natural deactivation patterns — longest activation, then gradual release. Like a controlled landing.',
+    when:'Transitioning out of high-stress periods.' },
+  resonance:  { name:'Resonance Breathing',     i:4,h:0, e:6,h2:0,  cycles:6, dur:60,  tags:['calm','hrv','sustained'],       level:'beginner', icon:'💫',
+    desc:'4-6 ratio that hits the sweet spot for autonomic balance.',
+    science:'Slightly favouring exhale over inhale activates the parasympathetic system without full suppression of alertness — calm but present.',
+    when:'Work sessions requiring focus and calm simultaneously.' },
+  holds:      { name:'Breath Holds',            i:4,h:15,e:6,h2:0,  cycles:4, dur:100, tags:['advanced','co2','resilience'],  level:'advanced', icon:'⏸️',
+    desc:'Extended holds to build CO₂ tolerance and breath control.',
+    science:'Deliberate CO₂ accumulation during holds trains your chemoreceptors to tolerate higher CO₂ — reducing the anxiety response to breath shortness.',
+    when:'Advanced practice, free diving prep, resilience training. Not for cardiac conditions.' },
+  "478a":     { name:'Pursed Lip Breathing',    i:2,h:0, e:4,h2:0,  cycles:6, dur:36,  tags:['calm','airflow','beginner'],    level:'beginner', icon:'💋',
+    desc:'Controlled airflow technique for airway support.',
+    science:'Pursed lips create back-pressure that keeps smaller airways open longer, improving gas exchange. Used clinically for COPD.',
+    when:'Shortness of breath, physical exertion recovery.' },
+};
+
+const PROGRAMS = {
+  stress7:  { name:'7-Day Stress Reset',      days:7,  color:'var(--accent)', sequence:['box','coherent','478','sigh','extended','ujjayi','box'] },
+  sleep14:  { name:'14-Day Sleep Program',    days:14, color:'#7b8abf', sequence:['extended','478','coherent','belly','ujjayi','478','extended','resonance','triangle','478','sigh','extended','coherent','478'] },
+  energy7:  { name:'7-Day Energy Boost',      days:7,  color:'var(--warn)', sequence:['kapalbhati','wim','kapalbhati','wim','kapalbhati','wim','kapalbhati'] },
+  focus7:   { name:'7-Day Focus Course',      days:7,  color:'var(--gold)', sequence:['box','triangle','5432','nadi','holds','triangle','box'] },
+};
+
+const GUIDE_PHRASES = {
+  inhale:  ['breathe in slowly','fill your lungs','draw breath in','expand gently'],
+  hold:    ['hold still','pause here','rest in the fullness','stay with it'],
+  exhale:  ['let it all go','release slowly','soften on the way out','breathe out'],
+  hold2:   ['rest in emptiness','pause gently','wait here','be still'],
+};
+
+const MOOD_LABELS = {1:'rough',2:'meh',3:'okay',4:'good',5:'great'};
+const MOOD_EMOJI  = {1:'😔',2:'😐',3:'🙂',4:'😊',5:'😄'};
+
+// ═══════════════════════════════════════════════════════════
+//  ONBOARDING
+// ═══════════════════════════════════════════════════════════
+let obStep = 0;
+const OB_STEPS = 6;
+
+function buildObDots() {
+  const el = document.getElementById('ob-dots');
+  el.innerHTML = Array.from({length:OB_STEPS-1},(_,i)=>`<div class="ob-dot" id="odot-${i}"></div>`).join('');
+}
+
+function obShowStep(n) {
+  document.querySelectorAll('.ob-step').forEach(s=>s.classList.remove('active'));
+  const step = document.querySelector(`.ob-step[data-step="${n}"]`);
+  if(step) step.classList.add('active');
+  for(let i=0;i<OB_STEPS-1;i++) {
+    const d=document.getElementById(`odot-${i}`);
+    if(d) d.classList.toggle('done',i<n);
+  }
+}
+
+function obNext() {
+  if(obStep===1) {
+    const name = document.getElementById('ob-name').value.trim();
+    if(!name) { document.getElementById('ob-name').focus(); return; }
+    S.name = name;
+  }
+  obStep++;
+  if(obStep>=OB_STEPS-1) {
+    const prog = GOAL_TO_PROGRAM[S.goal] || 'stress7';
+    S.program = prog; S.programDay = 0;
+    document.getElementById('ob-prog-name').textContent = PROGRAMS[prog].name;
+    document.getElementById('ob-prog-desc').textContent = GOAL_DESCRIPTIONS[S.goal] || '';
+    document.getElementById('ob-ready-title').textContent = `Welcome, ${S.name} ✨`;
+  }
+  obShowStep(obStep);
+}
+
+const GOAL_TO_PROGRAM = {stress:'stress7',sleep:'sleep14',focus:'focus7',energy:'energy7',explore:'stress7'};
+const GOAL_DESCRIPTIONS = {
+  stress:"I've started you on the 7-Day Stress Reset — Box Breathing through to Ujjayi.",
+  sleep:"The 14-Day Sleep Program eases you into deep evening techniques.",
+  focus:"The 7-Day Focus Course builds from Box to Alternate Nostril.",
+  energy:"The 7-Day Energy Boost cycles Kapalbhati and Wim Hof.",
+  explore:"The 7-Day Stress Reset is a perfect foundation for any new practitioner.",
+};
+
+document.querySelectorAll('#ob-goals .ob-opt').forEach(btn=>{
+  btn.onclick=()=>{ document.querySelectorAll('#ob-goals .ob-opt').forEach(b=>b.classList.remove('sel')); btn.classList.add('sel'); S.goal=btn.dataset.val; setTimeout(obNext,200); };
+});
+document.querySelectorAll('#ob-exp .ob-opt').forEach(btn=>{
+  btn.onclick=()=>{ document.querySelectorAll('#ob-exp .ob-opt').forEach(b=>b.classList.remove('sel')); btn.classList.add('sel'); S.experience=btn.dataset.val; setTimeout(obNext,200); };
+});
+document.querySelectorAll('#ob-time .ob-opt').forEach(btn=>{
+  btn.onclick=()=>{ document.querySelectorAll('#ob-time .ob-opt').forEach(b=>b.classList.remove('sel')); btn.classList.add('sel'); S.practiceTime=btn.dataset.val; setTimeout(obNext,200); };
+});
+document.getElementById('ob-name').addEventListener('keydown',e=>{ if(e.key==='Enter') obNext(); });
+
+function finishOnboarding() {
+  S.onboarded = true; save();
+  document.getElementById('onboarding').classList.add('hidden');
+  setTimeout(()=>{ document.getElementById('onboarding').style.display='none'; document.getElementById('app').style.display='flex'; initApp(); }, 500);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  APP INIT
+// ═══════════════════════════════════════════════════════════
+function initApp() {
+  updateStreak();
+  renderHome();
+  renderTechList();
+  renderProgress();
+  renderProfile();
+  initChat();
+  applyTheme(S.theme);
+  syncToggles();
+
+  // Sync goal/program selects
+  const gs = document.getElementById('goal-select');
+  if(gs) gs.value = S.goal;
+  const ps = document.getElementById('program-select');
+  if(ps) ps.value = S.program;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════════
+function switchTab(id, btn) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  if(id==='progress-tab') renderProgress();
+  if(id==='profile-tab') renderProfile();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  STREAK LOGIC
+// ═══════════════════════════════════════════════════════════
+function updateStreak() {
+  const today = todayStr();
+  if(S.lastSessionDate === today) return;
+  const yesterday = dateStr(-1);
+  if(S.lastSessionDate === yesterday) { /* keep streak */ }
+  else if(S.lastSessionDate && S.lastSessionDate !== yesterday) { S.streak = 0; }
+  save();
+}
+
+function todayStr() { return new Date().toISOString().slice(0,10); }
+function dateStr(offset) { const d=new Date(); d.setDate(d.getDate()+offset); return d.toISOString().slice(0,10); }
+
+function recordSession(techKey, minutes, preMood, postMood) {
+  const today = todayStr();
+  if(S.lastSessionDate !== today) {
+    if(S.lastSessionDate === dateStr(-1)) S.streak++;
+    else if(!S.lastSessionDate) S.streak=1;
+    else S.streak=1;
+    S.lastSessionDate = today;
+  }
+  S.totalSessions++;
+  S.totalMinutes += minutes;
+
+  // Advance program
+  const prog = PROGRAMS[S.program];
+  if(prog && S.programDay < prog.days) S.programDay++;
+
+  const entry = { date:today, techKey, minutes, preMood:preMood||null, postMood:postMood||null, delta: (preMood&&postMood)?postMood-preMood:null };
+  if(!S.sessions) S.sessions=[];
+  S.sessions.unshift(entry);
+  if(S.sessions.length>200) S.sessions=S.sessions.slice(0,200);
+
+  // Update fav technique usage
+  if(!S.techUsage) S.techUsage={};
+  S.techUsage[techKey] = (S.techUsage[techKey]||0)+1;
+
+  save();
+  renderHome();
+  renderProgress();
+  renderProfile();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  HOME
+// ═══════════════════════════════════════════════════════════
+function renderHome() {
+  const h = new Date().getHours();
+  const tod = h<12?'Good morning':(h<17?'Good afternoon':'Good evening');
+  document.getElementById('home-greeting').textContent = `${tod}, ${S.name || 'friend'}`;
+  document.getElementById('home-date').textContent = new Date().toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric'});
+  document.getElementById('home-streak').textContent = S.streak||0;
+  document.getElementById('stat-sessions').textContent = S.totalSessions||0;
+  document.getElementById('stat-minutes').textContent = S.totalMinutes||0;
+
+  // Avg mood
+  const moods = (S.sessions||[]).filter(s=>s.postMood).map(s=>s.postMood);
+  const avg = moods.length ? (moods.reduce((a,b)=>a+b,0)/moods.length).toFixed(1) : '—';
+  document.getElementById('stat-avg-mood').textContent = avg;
+
+  // Program card
+  const prog = PROGRAMS[S.program];
+  if(prog) {
+    document.getElementById('prog-card-name').textContent = prog.name;
+    const day = Math.min(S.programDay, prog.days);
+    document.getElementById('prog-day-pill').textContent = `Day ${day+1}`;
+    const pct = Math.round((day/prog.days)*100);
+    document.getElementById('prog-bar').style.width = pct+'%';
+    document.getElementById('prog-progress-txt').textContent = `${day} / ${prog.days} days`;
+    document.getElementById('prog-pct').textContent = pct+'%';
+    const row = document.getElementById('prog-days-row');
+    row.innerHTML = '';
+    for(let i=0;i<Math.min(prog.days,7);i++) {
+      const d=document.createElement('div');
+      d.className='prog-day'+(i<day?' done':i===day?' today':'');
+      d.textContent=i<day?'✓':(i===day?'→':i+1);
+      row.appendChild(d);
+    }
+  }
+
+  // Quick grid — context-aware
+  const qg = document.getElementById('quick-grid');
+  const suggestions = getContextualSuggestions();
+  qg.innerHTML = suggestions.map(k=>{
+    const t=TECH[k];
+    return `<div class="quick-card" onclick="startSession('${k}')">
+      <div class="qc-icon">${t.icon}</div>
+      <div class="qc-name">${t.name}</div>
+      <div class="qc-time">~${Math.ceil(t.dur/60)} min · ${t.level}</div>
+    </div>`;
+  }).join('');
+
+  // Recent sessions
+  renderRecentSessions();
+}
+
+function getContextualSuggestions() {
+  const h=new Date().getHours();
+  const cardiac=S.prefs&&S.prefs.cardiac;
+  let keys=[];
+  if(h<10) keys=['equal','belly','kapalbhati','box'];
+  else if(h>=21||h<5) keys=['extended','478','coherent','sigh'];
+  else keys=['box','sigh','triangle','resonance'];
+  if(cardiac) keys=keys.filter(k=>!TECH[k]||TECH[k].h===0);
+  return keys.slice(0,4);
+}
+
+function renderRecentSessions() {
+  const el=document.getElementById('recent-list');
+  const recent=(S.sessions||[]).slice(0,4);
+  if(!recent.length){el.innerHTML='<div style="font-size:11px;color:var(--muted);padding:8px 0;">No sessions yet — start your first above.</div>';return;}
+  el.innerHTML=recent.map(s=>{
+    const t=TECH[s.techKey];
+    const name=t?t.name:s.techKey;
+    const icon=t?t.icon:'🫁';
+    const delta=s.delta!=null?(s.delta>0?`+${s.delta}`:`${s.delta}`):'';
+    return `<div class="history-item">
+      <div class="hist-icon">${icon}</div>
+      <div class="hist-info">
+        <div class="hist-name">${name}</div>
+        <div class="hist-meta">${s.date} · ${s.minutes} min</div>
+      </div>
+      ${s.postMood?`<div class="hist-mood"><div class="hist-mood-emoji">${MOOD_EMOJI[s.postMood]}</div>${delta?`<div class="hist-mood-delta">${delta}</div>`:''}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function quickMood(v) {
+  document.querySelectorAll('#home-mood-btns .mood-btn').forEach(b=>b.classList.toggle('sel',parseInt(b.dataset.v)===v));
+  document.getElementById('mood-label-text').textContent = MOOD_LABELS[v];
+  S.currentPreMood = v; save();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TECHNIQUE LIST
+// ═══════════════════════════════════════════════════════════
+let currentFilter='all', currentDur=5;
+
+function filterTech(btn, f) {
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentFilter=f;
+  renderTechList();
+}
+
+function selDur(btn, m) {
+  document.querySelectorAll('.dur-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  if(m===0) { const c=parseInt(prompt('Minutes?','5')||'5'); currentDur=isNaN(c)?5:c; }
+  else currentDur=m;
+  renderTechList();
+}
+
+function renderTechList() {
+  const list=document.getElementById('tech-list');
+  const cardiac=S.prefs&&S.prefs.cardiac;
+  const favs=S.favTechniques||[];
+  const targetSecs=currentDur*60;
+
+  let keys=Object.keys(TECH).filter(k=>{
+    const t=TECH[k];
+    if(cardiac&&t.h>0) return false;
+    if(currentFilter==='all') return true;
+    if(currentFilter==='fav') return favs.includes(k);
+    return t.tags.includes(currentFilter)||t.level===currentFilter;
+  });
+
+  // Sort to fit duration
+  if(currentDur>0) {
+    keys.sort((a,b)=>Math.abs(TECH[a].dur-targetSecs)-Math.abs(TECH[b].dur-targetSecs));
+  }
+
+  if(!keys.length){list.innerHTML='<div class="empty-state"><em>🔍</em>No techniques match.<br>Try a different filter.</div>';return;}
+
+  list.innerHTML=keys.map(k=>{
+    const t=TECH[k];
+    const isFav=favs.includes(k);
+    const timingStr=buildTiming(t);
+    const mins=Math.ceil(t.dur/60);
+    return `<div class="tech-card" onclick="openDetail('${k}')">
+      <div class="tech-card-top">
+        <div>
+          <div class="tech-card-name">${t.icon} ${t.name}</div>
+          <div class="tech-card-meta">
+            <span class="pill pill-muted">${mins} min</span>
+            <span class="pill ${t.level==='beginner'?'pill-green':t.level==='advanced'?'pill-red':'pill-amber'}">${t.level}</span>
+            ${t.tags.slice(0,2).map(tag=>`<span class="pill pill-muted">${tag}</span>`).join('')}
+          </div>
+        </div>
+        <button class="fav-btn ${isFav?'active':''}" onclick="event.stopPropagation();toggleFav('${k}',this)" title="${isFav?'unfavourite':'favourite'}">♥</button>
+      </div>
+      <div class="tech-card-desc">${t.desc}</div>
+      <div style="font-size:10px;color:var(--accent);margin-top:6px;letter-spacing:.04em;">${timingStr}</div>
+    </div>`;
+  }).join('');
+}
+
+function buildTiming(t) {
+  const p=[];
+  if(t.i) p.push(`${t.i}s inhale`);
+  if(t.h) p.push(`${t.h}s hold`);
+  if(t.e) p.push(`${t.e}s exhale`);
+  if(t.h2) p.push(`${t.h2}s hold`);
+  return p.join(' · ');
+}
+
+function toggleFav(key, btn) {
+  if(!S.favTechniques) S.favTechniques=[];
+  const i=S.favTechniques.indexOf(key);
+  if(i===-1) S.favTechniques.push(key);
+  else S.favTechniques.splice(i,1);
+  btn.classList.toggle('active',S.favTechniques.includes(key));
+  save();
+}
+
+function openDetail(key) {
+  const t=TECH[key];
+  const isFav=(S.favTechniques||[]).includes(key);
+  document.getElementById('detail-content').innerHTML=`
+    <div class="detail-name">${t.icon} ${t.name}</div>
+    <div class="detail-timing">${buildTiming(t)} · ${t.cycles} cycles · ~${Math.ceil(t.dur/60)} min</div>
+    <div class="detail-section"><h4>description</h4><p>${t.desc}</p></div>
+    <div class="detail-section"><h4>the science</h4><p>${t.science}</p></div>
+    <div class="detail-section"><h4>best used when</h4><p>${t.when}</p></div>
+    <div class="detail-section"><h4>tags</h4>
+      <div class="detail-tags">${t.tags.map(tag=>`<span class="pill pill-muted">${tag}</span>`).join('')}
+      <span class="pill ${t.level==='beginner'?'pill-green':t.level==='advanced'?'pill-red':'pill-amber'}">${t.level}</span></div>
+    </div>`;
+  document.getElementById('detail-start-btn').onclick=()=>{ closeDetailModal(); startSession(key); };
+  document.getElementById('detail-modal-bg').classList.add('on');
+}
+
+function closeDetailModal() { document.getElementById('detail-modal-bg').classList.remove('on'); }
+
+// ═══════════════════════════════════════════════════════════
+//  SESSION FLOW
+// ═══════════════════════════════════════════════════════════
+let vizSession=null, vizStop=false, vizTimer=null, vizCycle=0;
+let sessionPreMood=null, sessionStartTime=null;
+let currentTheme='default', vizThemes=['default','fire','cosmos','ocean'], vizThemeIdx=0;
+
+function startSession(key) {
+  closeDetailModal();
+  const t=TECH[key];
+  if(!t) return;
+
+  // Cardiac safety check
+  if(S.prefs&&S.prefs.cardiac&&t.h>0) {
+    alert(`⚠️ ${t.name} includes breath holds.\n\nWith cardiac mode on, this technique is not recommended. Choose a technique without holds.`);
+    return;
+  }
+
+  // Pre-mood modal
+  sessionPreMood = S.currentPreMood||null;
+  openMoodModal('How are you feeling right now?','Rate your mood before the session',()=>{
+    launchViz(key);
+  });
+}
+
+function startProgramSession() {
+  const prog=PROGRAMS[S.program];
+  if(!prog) return;
+  const idx=Math.min(S.programDay, prog.days-1);
+  const key=prog.sequence[idx];
+  if(key) startSession(key);
+}
+
+let moodModalCallback=null;
+function openMoodModal(title, sub, cb) {
+  moodModalCallback=cb;
+  document.getElementById('mood-modal-title').textContent=title;
+  document.getElementById('mood-modal-sub').textContent=sub;
+  document.querySelectorAll('#mood-modal-btns .mood-big-btn').forEach(b=>b.classList.remove('sel'));
+  document.getElementById('mood-modal').classList.add('on');
+}
+
+function selectModalMood(v) {
+  document.querySelectorAll('#mood-modal-btns .mood-big-btn').forEach(b=>b.classList.toggle('sel',parseInt(b.dataset.v)===v));
+  sessionPreMood=v;
+  setTimeout(()=>{ closeMoodModal(); if(moodModalCallback) moodModalCallback(); },300);
+}
+
+function closeMoodModal() { document.getElementById('mood-modal').classList.remove('on'); if(moodModalCallback&&!sessionPreMood){ if(moodModalCallback) moodModalCallback(); } }
+
+function launchViz(key) {
+  const t=TECH[key];
+  vizSession={key,...t}; vizStop=false; vizCycle=0;
+  sessionStartTime=Date.now();
+
+  document.getElementById('viz-name').textContent=t.name;
+  document.getElementById('viz-phase').textContent='settle in…';
+  document.getElementById('viz-count').textContent='—';
+  document.getElementById('viz-cycle').textContent=`0 / ${t.cycles} cycles`;
+  document.getElementById('viz-guide').textContent='';
+  resetOrb();
+  document.getElementById('viz').classList.add('on');
+
+  // Set sound buttons to state
+  document.querySelectorAll('.sound-btn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('snd-none').classList.add('on');
+
+  if(S.prefs&&S.prefs.countdown) {
+    runCountdown(5, ()=>runVizCycle(1));
+  } else {
+    setTimeout(()=>runVizCycle(1), 2000);
+  }
+}
+
+function runCountdown(n, cb) {
+  if(vizStop) return;
+  document.getElementById('viz-phase').textContent='starting in';
+  document.getElementById('viz-count').textContent=n;
+  if(n<=0) { document.getElementById('viz-count').textContent='—'; cb(); return; }
+  vizTimer=setTimeout(()=>runCountdown(n-1,cb), 1000);
+}
+
+function runVizCycle(n) {
+  if(vizStop) return;
+  if(n>vizSession.cycles) { finishViz(); return; }
+  vizCycle=n;
+  document.getElementById('viz-cycle').textContent=`cycle ${n} / ${vizSession.cycles}`;
+  const t=vizSession;
+  runVizPhase('inhale', t.i, ()=>{
+    if(!vizStop&&t.h>0) runVizPhase('hold', t.h, ()=>{
+      if(!vizStop) runVizPhase('exhale', t.e, ()=>{
+        if(!vizStop&&t.h2>0) runVizPhase('hold2', t.h2, ()=>runVizCycle(n+1));
+        else if(!vizStop) runVizCycle(n+1);
+      });
+    });
+    else if(!vizStop) runVizPhase('exhale', t.e, ()=>{
+      if(!vizStop&&t.h2>0) runVizPhase('hold2', t.h2, ()=>runVizCycle(n+1));
+      else if(!vizStop) runVizCycle(n+1);
+    });
+  });
+}
+
+const PHASE_LABELS={inhale:'inhale',hold:'hold',exhale:'exhale',hold2:'hold'};
+function runVizPhase(phase, dur, cb) {
+  if(vizStop||dur<=0) { if(!vizStop) cb(); return; }
+  document.getElementById('viz-phase').textContent=PHASE_LABELS[phase];
+  const expand=phase==='inhale'||phase==='hold';
+  const transDur=(phase==='hold'||phase==='hold2')?0.4:dur;
+  const orb=document.getElementById('orb');
+  orb.style.transition=`transform ${transDur}s ease-in-out, box-shadow ${transDur}s`;
+  orb.style.transform=`scale(${expand?1.72:1.0})`;
+  orb.style.boxShadow=expand
+    ?'0 0 70px rgba(109,184,154,.4),0 0 140px rgba(109,184,154,.18)'
+    :'0 0 40px rgba(109,184,154,.2),0 0 80px rgba(109,184,154,.07)';
+
+  if(S.prefs&&S.prefs.guide) {
+    const phrases=GUIDE_PHRASES[phase]||[];
+    document.getElementById('viz-guide').textContent=phrases[Math.floor(Math.random()*phrases.length)]||'';
+  } else {
+    document.getElementById('viz-guide').textContent='';
+  }
+
+  let t=dur;
+  document.getElementById('viz-count').textContent=t;
+  vizTimer=setInterval(()=>{
+    if(vizStop){clearInterval(vizTimer);return;}
+    t--; document.getElementById('viz-count').textContent=t>0?t:'';
+    if(t<=0){clearInterval(vizTimer);cb();}
+  },1000);
+}
+
+function resetOrb() {
+  const orb=document.getElementById('orb');
+  orb.style.transition='transform 0.8s ease-in-out';
+  orb.style.transform='scale(1)';
+}
+
+function finishViz() {
+  resetOrb();
+  document.getElementById('viz-phase').textContent='well done ✦';
+  document.getElementById('viz-count').textContent='✓';
+  document.getElementById('viz-guide').textContent='take a moment to notice how you feel';
+  const mins=Math.round((Date.now()-sessionStartTime)/60000)||1;
+
+  setTimeout(()=>{
+    document.getElementById('viz').classList.remove('on');
+    stopAudio();
+    // Post-mood
+    openMoodModal('Session complete ✦','How do you feel now?',(postMood)=>{
+      recordSession(vizSession.key, mins, sessionPreMood, postMood||null);
+      showShareModal(vizSession.key, mins, sessionPreMood, postMood);
+    });
+    moodModalCallback=(postMood)=>{
+      document.getElementById('mood-modal').classList.remove('on');
+      recordSession(vizSession.key, mins, sessionPreMood, postMood||null);
+      showShareModal(vizSession.key, mins, sessionPreMood, postMood);
+    };
+  }, 2000);
+}
+
+function stopViz() {
+  vizStop=true; clearInterval(vizTimer); clearTimeout(vizTimer);
+  document.getElementById('viz').classList.remove('on');
+  resetOrb(); stopAudio();
+  // Still record partial session
+  if(vizSession&&sessionStartTime) {
+    const mins=Math.max(1,Math.round((Date.now()-sessionStartTime)/60000));
+    recordSession(vizSession.key, mins, sessionPreMood, null);
+  }
+}
+
+// Theme
+function applyTheme(t) {
+  const scene=document.getElementById('orb-scene');
+  if(!scene) return;
+  scene.className='orb-scene'+(t&&t!=='default'?' theme-'+t:'');
+  S.theme=t; save();
+}
+
+function cycleVizTheme() {
+  vizThemeIdx=(vizThemeIdx+1)%vizThemes.length;
+  applyTheme(vizThemes[vizThemeIdx]);
+}
+
+function setTheme(t) {
+  applyTheme(t);
+  document.querySelectorAll('[id^="theme-"]').forEach(b=>b.classList.remove('btn-primary'));
+  const btn=document.getElementById('theme-'+t);
+  if(btn) btn.classList.add('btn-primary');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  AMBIENT AUDIO (Web Audio API — no external files)
+// ═══════════════════════════════════════════════════════════
+let audioCtx=null, audioNodes=[];
+function getAudioCtx() { if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
+
+function setSound(type) {
+  stopAudio();
+  document.querySelectorAll('.sound-btn').forEach(b=>b.classList.remove('on'));
+  const btn=document.getElementById('snd-'+type);
+  if(btn) btn.classList.add('on');
+  if(type==='rain') startRain();
+  else if(type==='wave') startWaves();
+}
+
+function startRain() {
+  const ctx=getAudioCtx();
+  const buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
+  const data=buf.getChannelData(0);
+  for(let i=0;i<data.length;i++) data[i]=(Math.random()*2-1)*0.35;
+  const src=ctx.createBufferSource(); src.buffer=buf; src.loop=true;
+  const filter=ctx.createBiquadFilter(); filter.type='bandpass'; filter.frequency.value=1800; filter.Q.value=0.5;
+  const gain=ctx.createGain(); gain.gain.value=0.18;
+  src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+  src.start(); audioNodes=[src,filter,gain];
+}
+
+function startWaves() {
+  const ctx=getAudioCtx();
+  const osc=ctx.createOscillator(); osc.type='sine'; osc.frequency.value=0.12;
+  const carrier=ctx.createOscillator(); carrier.type='sine'; carrier.frequency.value=80;
+  const gainMod=ctx.createGain(); gainMod.gain.value=0;
+  const gainMain=ctx.createGain(); gainMain.gain.value=0.12;
+  const noiseB=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);
+  const nd=noiseB.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
+  const noise=ctx.createBufferSource(); noise.buffer=noiseB; noise.loop=true;
+  const nFilter=ctx.createBiquadFilter(); nFilter.type='lowpass'; nFilter.frequency.value=600;
+  const nGain=ctx.createGain(); nGain.gain.value=0.08;
+  osc.connect(gainMod.gain); carrier.connect(gainMain); gainMain.connect(ctx.destination);
+  noise.connect(nFilter); nFilter.connect(nGain); nGain.connect(ctx.destination);
+  osc.start(); carrier.start(); noise.start();
+  audioNodes=[osc,carrier,gainMod,gainMain,noise,nFilter,nGain];
+}
+
+function stopAudio() {
+  audioNodes.forEach(n=>{ try{n.stop&&n.stop();}catch(e){} });
+  audioNodes=[];
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PROGRESS
+// ═══════════════════════════════════════════════════════════
+function renderProgress() {
+  renderMoodChart();
+  renderWeeklySummary();
+  renderInsight();
+  renderHistory();
+}
+
+function renderMoodChart() {
+  const wrap=document.getElementById('mood-chart');
+  const labels=document.getElementById('chart-labels');
+  const days=[];
+  const dayNames=['Su','Mo','Tu','We','Th','Fr','Sa'];
+  for(let i=6;i>=0;i--) { const d=new Date(); d.setDate(d.getDate()-i); days.push(d); }
+
+  const bars=days.map(d=>{
+    const ds=d.toISOString().slice(0,10);
+    const daySessions=(S.sessions||[]).filter(s=>s.date===ds);
+    const avgMood=daySessions.length?daySessions.reduce((a,s)=>a+(s.postMood||0),0)/daySessions.filter(s=>s.postMood).length:0;
+    return { day:dayNames[d.getDay()], sessions:daySessions.length, mood:avgMood||0, isToday:i===0 };
+  });
+
+  const maxSessions=Math.max(...bars.map(b=>b.sessions),1);
+  wrap.innerHTML=`<div class="chart-bars">${bars.map(b=>`
+    <div class="chart-bar-col">
+      <div class="chart-bar${b.sessions?' has-mood':''}" style="height:${Math.max(8,Math.round((b.sessions/maxSessions)*100))}%;" title="${b.sessions} sessions${b.mood?', mood '+b.mood.toFixed(1):''}">
+        ${b.sessions?`<div class="chart-bar-val">${b.sessions}</div>`:''}
+      </div>
+    </div>`).join('')}</div>`;
+
+  labels.innerHTML=bars.map(b=>`<span style="flex:1;text-align:center;${b.isToday?'color:var(--accent);':''}">${b.day}</span>`).join('');
+}
+
+function renderWeeklySummary() {
+  const weekStart=dateStr(-6);
+  const weekSessions=(S.sessions||[]).filter(s=>s.date>=weekStart);
+  const weekMins=weekSessions.reduce((a,s)=>a+s.minutes,0);
+  const lifts=weekSessions.filter(s=>s.delta!=null).map(s=>s.delta);
+  const avgLift=lifts.length?(lifts.reduce((a,b)=>a+b,0)/lifts.length).toFixed(1):'—';
+  document.getElementById('wk-sessions').textContent=weekSessions.length;
+  document.getElementById('wk-mins').textContent=weekMins;
+  document.getElementById('wk-lift').textContent=avgLift!=='—'&&avgLift>0?'+'+avgLift:avgLift;
+}
+
+function renderInsight() {
+  const el=document.getElementById('insight-text');
+  const sessions=S.sessions||[];
+  if(sessions.length<3){el.textContent='Complete a few more sessions and I\'ll surface patterns for you.';return;}
+
+  // Most used technique
+  const usage=S.techUsage||{};
+  const topKey=Object.keys(usage).sort((a,b)=>usage[b]-usage[a])[0];
+  const topTech=topKey&&TECH[topKey]?TECH[topKey].name:null;
+
+  // Avg mood lift
+  const lifts=sessions.filter(s=>s.delta!=null).map(s=>s.delta);
+  const avgLift=lifts.length?(lifts.reduce((a,b)=>a+b,0)/lifts.length):0;
+
+  // Best time
+  const texts=[];
+  if(topTech) texts.push(`Your most-used technique is ${topTech} — keep leaning on what works.`);
+  if(avgLift>0.5) texts.push(`On average your mood lifts by ${avgLift.toFixed(1)} points per session. That's real.`);
+  if(S.streak>=3) texts.push(`${S.streak} days straight. Consistency is where the real change happens.`);
+  el.textContent=texts.join(' ')||'Keep going — patterns will emerge with more sessions.';
+}
+
+function renderHistory() {
+  const el=document.getElementById('history-list');
+  const sessions=S.sessions||[];
+  if(!sessions.length){el.innerHTML='<div class="empty-state"><em>🌬️</em>No sessions yet.</div>';return;}
+  el.innerHTML=sessions.slice(0,30).map(s=>{
+    const t=TECH[s.techKey];
+    const name=t?t.name:s.techKey; const icon=t?t.icon:'🫁';
+    const delta=s.delta!=null?(s.delta>=0?`+${s.delta}`:`${s.delta}`):'';
+    const pre=s.preMood?MOOD_EMOJI[s.preMood]:'';
+    const post=s.postMood?MOOD_EMOJI[s.postMood]:'';
+    return `<div class="history-item">
+      <div class="hist-icon">${icon}</div>
+      <div class="hist-info">
+        <div class="hist-name">${name}</div>
+        <div class="hist-meta">${s.date} · ${s.minutes} min${pre&&post?` · ${pre}→${post}`:''}${delta?` (${delta})`:''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PROFILE
+// ═══════════════════════════════════════════════════════════
+const MILESTONES=[
+  {id:'first',icon:'🌱',name:'first breath',check:s=>s.totalSessions>=1},
+  {id:'streak3',icon:'🔥',name:'3-day streak',check:s=>s.streak>=3},
+  {id:'ten',icon:'🌿',name:'10 sessions',check:s=>s.totalSessions>=10},
+  {id:'streak7',icon:'💫',name:'week streak',check:s=>s.streak>=7},
+  {id:'hour',icon:'⏱',name:'60 minutes',check:s=>s.totalMinutes>=60},
+  {id:'twenty5',icon:'🌳',name:'25 sessions',check:s=>s.totalSessions>=25},
+  {id:'streak30',icon:'🏆',name:'30-day streak',check:s=>s.streak>=30},
+  {id:'hundred',icon:'💎',name:'100 sessions',check:s=>s.totalSessions>=100},
+  {id:'program',icon:'🎓',name:'first program',check:s=>s.programDay>=(PROGRAMS[s.program]||{days:7}).days},
+];
+
+function renderProfile() {
+  const initials=(S.name||'?').charAt(0).toUpperCase();
+  document.getElementById('profile-avatar').textContent=initials;
+  document.getElementById('profile-name-display').textContent=S.name||'Practitioner';
+
+  const goalLabels={stress:'Managing stress & anxiety',sleep:'Better sleep',focus:'Sharpening focus',energy:'Boosting energy',explore:'Exploring breathwork'};
+  document.getElementById('profile-goal-display').textContent=goalLabels[S.goal]||S.goal;
+
+  // Milestones
+  const mg=document.getElementById('milestones-grid');
+  mg.innerHTML=MILESTONES.map(m=>{
+    const earned=m.check(S);
+    return `<div class="milestone${earned?' earned':''}">
+      <div class="milestone-icon">${m.icon}</div>
+      <div class="milestone-name">${m.name}</div>
+    </div>`;
+  }).join('');
+
+  // Badges in hero
+  const earned=MILESTONES.filter(m=>m.check(S));
+  document.getElementById('profile-badges').innerHTML=earned.slice(0,5).map(m=>`<span title="${m.name}" style="font-size:22px;">${m.icon}</span>`).join('');
+
+  // Stats
+  const totalMins=S.totalMinutes||0;
+  const h=Math.floor(totalMins/60), m=totalMins%60;
+  document.getElementById('total-time-display').textContent=h>0?`${h}h ${m}m`:`${m}m`;
+
+  // Fav technique
+  const usage=S.techUsage||{};
+  const topKey=Object.keys(usage).sort((a,b)=>usage[b]-usage[a])[0];
+  document.getElementById('fav-tech-display').textContent=topKey&&TECH[topKey]?`${TECH[topKey].icon} ${TECH[topKey].name}`:'—';
+}
+
+function syncToggles() {
+  const prefs=S.prefs||{};
+  ['guide','countdown','cardiac'].forEach(k=>{
+    const el=document.getElementById('toggle-'+k);
+    if(el) el.classList.toggle('on', !!prefs[k]);
+  });
+  // Theme buttons
+  if(S.theme) {
+    document.querySelectorAll('[id^="theme-"]').forEach(b=>b.classList.remove('btn-primary'));
+    const tb=document.getElementById('theme-'+S.theme);
+    if(tb) tb.classList.add('btn-primary');
+  }
+}
+
+function togglePref(key) {
+  if(!S.prefs) S.prefs={};
+  S.prefs[key]=!S.prefs[key];
+  const el=document.getElementById('toggle-'+key);
+  if(el) el.classList.toggle('on',S.prefs[key]);
+  save();
+  // Re-render tech list to apply cardiac filter
+  if(key==='cardiac') renderTechList();
+}
+
+function saveGoal(v) { S.goal=v; save(); renderHome(); renderProfile(); }
+function saveProgram(v) { S.program=v; S.programDay=0; save(); renderHome(); renderProfile(); }
+
+function resetData() {
+  if(!confirm('Reset all session data? Your name and preferences will be kept.')) return;
+  S.sessions=[]; S.totalSessions=0; S.totalMinutes=0;
+  S.streak=0; S.lastSessionDate=''; S.programDay=0;
+  S.techUsage={}; S.currentPreMood=null;
+  save(); renderHome(); renderProgress(); renderProfile();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SHARE MODAL
+// ═══════════════════════════════════════════════════════════
+function showShareModal(key, mins, pre, post) {
+  const t=TECH[key];
+  const delta=pre&&post?post-pre:null;
+  const deltaStr=delta!=null?(delta>=0?`+${delta}`:`${delta}`):'';
+  document.getElementById('share-subtitle').textContent=`${mins} min · ${t?t.name:key}${deltaStr?` · mood ${deltaStr}`:''}`;
+  document.getElementById('share-preview').innerHTML=`
+    <div class="sc-logo">✦ breathe</div>
+    <div class="sc-tech">${t?t.name:key}</div>
+    <div class="sc-stats">${mins} min · ${S.streak} day streak</div>
+    <div class="sc-mood">${post?MOOD_EMOJI[post]:'🌬️'}</div>
+    ${deltaStr?`<div style="font-size:13px;color:var(--accent);margin-top:6px;">mood ${deltaStr}</div>`:''}
+    <div class="sc-streak">session ${S.totalSessions} of my breathing journey</div>`;
+  document.getElementById('share-modal').classList.add('on');
+}
+
+function copyShareText() {
+  const t=TECH[vizSession&&vizSession.key];
+  const text=`✦ breathe\n${t?t.name:'Session'} · ${S.totalMinutes} min total · ${S.streak} day streak\nMy breathing journey continues.`;
+  navigator.clipboard.writeText(text).catch(()=>{});
+  const btn=document.querySelector('#share-modal .btn-primary');
+  if(btn){btn.textContent='copied ✓';setTimeout(()=>btn.textContent='copy card',1500);}
+}
+
+function closeShareModal() { document.getElementById('share-modal').classList.remove('on'); }
+
+// ═══════════════════════════════════════════════════════════
+//  CHAT / COACH
+// ═══════════════════════════════════════════════════════════
+const INTENTS=[
+  {re:/calm.*(down|now)|right now|panic|overwhelm|anxious|anxiety|stress(ed)?|help me|freaking|scared/i, fn:()=>withTech('sigh',`I hear you. Let's reset right now.\n\nPhysiological Sigh — two quick inhales through the nose, then one long exhale out. Your body invented this. We're just using it deliberately.`)},
+  {re:/sleep|insomnia|can'?t sleep|wind.?down|night|bed|tired at night/i, fn:()=>withTech('478',`For sleep, 4-7-8 is your best move tonight.\n\nThe long hold builds gentle pressure, and the 8-second exhale triggers drowsiness. Most people feel it within two cycles.`)},
+  {re:/energy|wake.?up|morning|sluggish|fatigue|boost/i, fn:()=>withTech('kapalbhati',`Kapalbhati will shift your state quickly.\n\nForceful exhales, passive inhales. You'll feel warmth in your chest within the first round.`)},
+  {re:/focus|concentrat|work|study|sharp|attention|clarity|productive/i, fn:()=>withTech('triangle',`Triangle Breathing is built for this.\n\nThree equal phases keep your mind in a rhythmic loop — hard to let thoughts wander when you're counting.`)},
+  {re:/progress|streak|session|how.*i.*doing|stats/i, fn:()=>progressReply()},
+  {re:/what.*should.*do|recommend|suggest|which|what.*now/i, fn:()=>smartRecommend()},
+  {re:/program|course|plan|7.day|14.day|reset/i, fn:()=>programReply()},
+  {re:/science|how.*work|why.*work|explain|what happen/i, fn:(m)=>scienceReply(m)},
+  {re:/wim.?hof|cold|resilience/i, fn:()=>withTech('wim',`Wim Hof is powerful and earns its reputation.\n\nStart slow. The tingling is normal. Never practice near water.`)},
+  {re:/hi|hello|hey|good (morning|afternoon|evening)|morning|evening/i, fn:()=>greetReply()},
+  {re:/tired|doubt|not sure|worth|give up|hard|difficult|failing/i, fn:()=>encourageReply()},
+  {re:/rate|feeling after|mood after|feel now|\b[1-5]\b/i, fn:(m)=>moodReply(m)},
+  {re:/start|begin|do|try|let'?s go|ready/i, fn:(m)=>startByName(m)},
+  {re:/box/i,fn:()=>withTech('box',`Box Breathing — your most-used technique and a reliable anchor.\n\n${TECH.box.desc}`)},
+  {re:/belly|diaphragm/i,fn:()=>withTech('belly',TECH.belly.desc)},
+  {re:/coherent/i,fn:()=>withTech('coherent',TECH.coherent.desc)},
+  {re:/equal/i,fn:()=>withTech('equal',TECH.equal.desc)},
+  {re:/extended|long exhale|vagus/i,fn:()=>withTech('extended',TECH.extended.desc)},
+  {re:/4.7.8/i,fn:()=>withTech('478',TECH['478'].desc)},
+  {re:/sigh|physiolog/i,fn:()=>withTech('sigh',TECH.sigh.desc)},
+  {re:/triangle/i,fn:()=>withTech('triangle',TECH.triangle.desc)},
+  {re:/resonan/i,fn:()=>withTech('resonance',TECH.resonance.desc)},
+  {re:/nadi|nostril|alternate/i,fn:()=>withTech('nadi',TECH.nadi.desc)},
+  {re:/ujjayi|ocean/i,fn:()=>withTech('ujjayi',TECH.ujjayi.desc)},
+];
+
+function withTech(key,intro){const t=TECH[key];return{text:`${intro}\n\nReady when you are.`,session:{key,...t}};}
+
+function greetReply(){
+  const h=new Date().getHours();const tod=h<12?'morning':(h<17?'afternoon':'evening');
+  const moodNote=S.totalSessions>0?(S.streak>=3?`You're on a ${S.streak}-day streak — that's real commitment.`:`Welcome back.`):'First time here? I\'m glad you came.';
+  return{text:`Good ${tod}, ${S.name||'friend'}.\n\n${moodNote}\n\nYou're on ${PROGRAMS[S.program]?.name||'your program'}. What do you need today?`,session:null};
+}
+
+function progressReply(){
+  const sessions=S.sessions||[];const lifts=sessions.filter(s=>s.delta!=null).map(s=>s.delta);
+  const avgLift=lifts.length?(lifts.reduce((a,b)=>a+b,0)/lifts.length).toFixed(1):null;
+  return{text:`${S.streak} days straight — that's not nothing.\n\nYou've done ${S.totalSessions} sessions totalling ${S.totalMinutes} minutes.${avgLift?`\n\nYour mood lifts an average of ${avgLift} points per session.`:''}\n\nKeep this pace and you'll finish your program on time.`,session:null};
+}
+
+function smartRecommend(){
+  const h=new Date().getHours();const cardiac=S.prefs&&S.prefs.cardiac;
+  let key='box';
+  if(h>=21||h<5) key=cardiac?'extended':'478';
+  else if(h<9) key='equal';
+  else if(h>=14&&h<16) key='coherent';
+  if(cardiac&&TECH[key].h>0) key='extended';
+  return withTech(key,`Right now, ${TECH[key].name} is your best move.\n\n${TECH[key].desc}`);
+}
+
+function programReply(){const p=PROGRAMS[S.program];return{text:`You're on the ${p?.name||S.program}.\n\nDay ${S.programDay+1} of ${p?.days||7}. ${p?`Today's technique: ${TECH[p.sequence[Math.min(S.programDay,p.days-1)]]?.name||'—'}.`:''}`,session:null};}
+
+function scienceReply(msg){
+  const lower=msg.toLowerCase();
+  for(const[k,t] of Object.entries(TECH)){if(t.name.toLowerCase().split(' ').some(w=>w.length>3&&lower.includes(w))) return{text:t.science,session:null};}
+  return{text:`Breathing is the only autonomic function you can consciously control — making it a direct lever into your nervous system.\n\nLonger exhales activate the parasympathetic (rest) branch. Faster, shorter cycles activate the sympathetic (active) branch. Every technique is just a creative way of steering that dial.`,session:null};
+}
+
+function startByName(msg){
+  const lower=msg.toLowerCase();
+  for(const[k,t] of Object.entries(TECH)){if(lower.includes(t.name.toLowerCase().split(' ')[0])||lower.includes(k)) return withTech(k,`${t.name}.\n\n${t.desc}`);}
+  return withTech('box',`Let's start with Box Breathing — your reliable anchor.\n\n${TECH.box.desc}`);
+}
+
+function encourageReply(){return{text:`"The breath is always available. You don't have to earn it — it's already yours."\n\nEven one cycle counts. You've shown up ${S.totalSessions} times. Your nervous system knows this path.`,session:null};}
+
+function moodReply(msg){
+  const n=msg.match(/[1-5]/);
+  if(n){const r=parseInt(n[0]);const remark=r>=4?'That\'s a real shift.':r===3?'Steady. Showing up matters.':'Some sessions are like that. The change is still happening.';return{text:`${r}/5 — noted. ${remark}`,session:null};}
+  return{text:`How are you feeling — 1 to 5?\n\nI track mood across sessions so I can tune suggestions.`,session:null};
+}
+
+function fallbackReply(){return{text:`I'm here. Are you looking to calm down, sleep better, boost energy, or sharpen focus?\n\nTell me what's going on.`,session:null};}
+
+function respond(msg){for(const i of INTENTS){if(i.re.test(msg))return i.fn(msg);}return fallbackReply();}
+
+// Chat UI
+let chatHistory=[];
+function initChat(){
+  chatHistory=S.chatHistory||[];
+  const el=document.getElementById('chat-scroll');
+  el.innerHTML='';
+  if(!chatHistory.length){
+    setTimeout(()=>{const r=greetReply();addChatMsg('bot',r.text,r.session);chatHistory=[{role:'bot',text:r.text}];S.chatHistory=chatHistory;save();},400);
+  } else {
+    chatHistory.slice(-20).forEach(m=>addChatMsg(m.role,m.text,null,true));
+  }
+  buildChips();
+}
+
+const CHIPS=[
+  ['calm me now','I need to calm down right now'],
+  ['sleep','Help me sleep tonight'],
+  ['energy','More energy please'],
+  ['focus','Help me focus'],
+  ['progress','Show my progress'],
+  ['recommend','What should I do now?'],
+  ['box breathing','Start box breathing'],
+  ['science','How does breathing work?'],
+];
+
+function buildChips(){
+  const row=document.getElementById('chips-row');
+  row.innerHTML=CHIPS.map(([l,m])=>`<button class="chip" onclick="quickChat('${m}')">${l}</button>`).join('');
+}
+
+function addChatMsg(role,text,session,silent=false){
+  const el=document.getElementById('chat-scroll');
+  const div=document.createElement('div');div.className=`msg ${role}`;
+  const bub=document.createElement('div');bub.className='bubble';bub.textContent=text;div.appendChild(bub);
+  if(session){
+    const card=document.createElement('div');card.className='session-suggest';
+    const timing=buildTiming(session);
+    card.innerHTML=`<div class="ss-name">${session.icon||''} ${session.name}</div>
+      <div class="ss-timing">${timing} · ${session.cycles} cycles</div>
+      <div class="ss-desc">${session.desc}</div>
+      <button class="btn btn-primary btn-sm" onclick="startSession('${session.key}')">start session →</button>`;
+    div.appendChild(card);
+  }
+  const t=document.createElement('div');t.className='msg-time';t.textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});div.appendChild(t);
+  el.appendChild(div);if(!silent) el.scrollTop=el.scrollHeight;
+}
+
+function sendChat(){
+  const inp=document.getElementById('chat-input');
+  const text=inp.value.trim();if(!text)return;
+  inp.value='';inp.style.height='auto';
+  addChatMsg('user',text);
+  chatHistory.push({role:'user',text});
+  // Typing
+  const el=document.getElementById('chat-scroll');
+  const typ=document.createElement('div');typ.className='msg bot';typ.id='chat-typing';
+  typ.innerHTML='<div class="typing-bubble"><span></span><span></span><span></span></div>';
+  el.appendChild(typ);el.scrollTop=el.scrollHeight;
+  setTimeout(()=>{
+    const t=document.getElementById('chat-typing');if(t)t.remove();
+    const r=respond(text);
+    addChatMsg('bot',r.text,r.session);
+    chatHistory.push({role:'bot',text:r.text});
+    if(chatHistory.length>40) chatHistory=chatHistory.slice(-40);
+    S.chatHistory=chatHistory;save();
+  },500+Math.random()*400);
+}
+
+function quickChat(msg){
+  document.getElementById('chat-input').value=msg;
+  sendChat();
+}
+
+function clearChat(){
+  chatHistory=[];S.chatHistory=[];save();
+  document.getElementById('chat-scroll').innerHTML='';
+  const r=greetReply();addChatMsg('bot',r.text,r.session);
+}
+
+document.getElementById('chat-input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}});
+document.getElementById('chat-input').addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,90)+'px';});
+
+// ═══════════════════════════════════════════════════════════
+//  CLOSE MODALS ON BG TAP
+// ═══════════════════════════════════════════════════════════
+document.getElementById('detail-modal-bg').addEventListener('click',function(e){if(e.target===this)closeDetailModal();});
+document.getElementById('mood-modal').addEventListener('click',function(e){if(e.target===this)closeMoodModal();});
+document.getElementById('share-modal').addEventListener('click',function(e){if(e.target===this)closeShareModal();});
+
+// ═══════════════════════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════════════════════
+buildObDots();
+obShowStep(0);
+
+if(S.onboarded){
+  document.getElementById('onboarding').style.display='none';
+  document.getElementById('app').style.display='flex';
+  initApp();
+}
+</script>
+</body>
+</html>
